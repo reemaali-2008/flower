@@ -1,111 +1,202 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Flower Bouquet 🌷</title>
+<title>My Flower Bouquet 🌷</title>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  background: #080808;
-  color: white;
+  background: #080605;
+  color: #f8dce7;
   font-family: Arial, sans-serif;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
   overflow: hidden;
 }
 
-h2 {
-  color: #f4c8d8;
+h1 {
+  font-size: 24px;
   font-weight: normal;
+  margin-bottom: 0;
+}
+
+p {
+  color: #bba8ad;
+  font-size: 13px;
 }
 
 canvas {
-  width: 95vw;
-  max-width: 600px;
-  height: 70vh;
+  width: min(95vw, 650px);
+  height: min(75vh, 700px);
+  display: block;
 }
 </style>
 </head>
 
 <body>
 
-<h2>A little bouquet for you 🌸</h2>
-<canvas id="flower"></canvas>
+<h1>A little bouquet for you 🌸</h1>
+<p>Made with love</p>
+
+<canvas id="bouquet"></canvas>
 
 <script>
-const canvas = document.getElementById("flower");
+const canvas = document.getElementById("bouquet");
 const ctx = canvas.getContext("2d");
 
-canvas.width = 600;
-canvas.height = 700;
+let W = 600;
+let H = 700;
 
-let flowers = [];
-
-function makeFlower(x, y, color, size) {
-  for (let i = 0; i < 8; i++) {
-    let angle = i * Math.PI / 4;
-    flowers.push({
-      x: x + Math.cos(angle) * size,
-      y: y + Math.sin(angle) * size,
-      color: color
-    });
-  }
-
-  flowers.push({x, y, color: "#fff0f5"});
+function resize() {
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = W * ratio;
+  canvas.height = H * ratio;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 }
 
-function drawCube(x, y, color, size) {
+resize();
+window.addEventListener("resize", resize);
+
+function cube(x, y, size, color) {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, size, size);
 
-  ctx.fillStyle = "rgba(255,255,255,0.18)";
-  ctx.fillRect(x, y, size, size / 4);
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
+  ctx.fillRect(x, y, size, size * 0.22);
 
-  ctx.strokeStyle = "rgba(0,0,0,0.15)";
+  ctx.strokeStyle = "rgba(35,20,20,0.25)";
+  ctx.lineWidth = 1;
   ctx.strokeRect(x, y, size, size);
 }
 
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+function flower(x, y, color, size) {
+  const petal = size;
 
-  // Basket
-  for (let y = 420; y < 590; y += 18) {
-    let width = 100 + (y - 420) * 0.45;
-    for (let x = 300 - width / 2; x < 300 + width / 2; x += 18) {
-      drawCube(x, y, "#b98554", 18);
+  cube(x - petal, y - petal, petal, color);
+  cube(x, y - petal, petal, color);
+  cube(x + petal, y - petal, petal, color);
+
+  cube(x - petal * 2, y, petal, color);
+  cube(x - petal, y, petal, color);
+  cube(x, y, petal, "#f7e8df");
+  cube(x + petal, y, petal, color);
+  cube(x + petal * 2, y, petal, color);
+
+  cube(x - petal, y + petal, petal, color);
+  cube(x, y + petal, petal, color);
+  cube(x + petal, y + petal, petal, color);
+
+  cube(x, y, petal, "#f5cf48");
+}
+
+function drawBasket() {
+  // Basket rim
+  for (let x = 205; x < 395; x += 20) {
+    cube(x, 440, 20, "#d6a16c");
+  }
+
+  // Basket body
+  for (let row = 0; row < 8; row++) {
+    const y = 460 + row * 20;
+    const width = 150 + row * 12;
+    const start = 300 - width / 2;
+
+    for (let x = start; x < start + width; x += 20) {
+      const color = row % 2 === 0
+        ? "#b98250"
+        : "#d29a64";
+
+      cube(x, y, 20, color);
     }
   }
 
-  // Stems and leaves
-  for (let i = 0; i < 12; i++) {
-    let x = 180 + i * 22;
-    ctx.fillStyle = "#477b43";
-    ctx.fillRect(x, 300 + (i % 3) * 15, 12, 140);
-  }
-
-  // Flowers
-  const colors = ["#f2b9ce", "#fff3e9", "#e9a7bd", "#f7d34b"];
-
-  for (let i = 0; i < 24; i++) {
-    let x = 150 + Math.random() * 300;
-    let y = 180 + Math.random() * 180;
-    let color = colors[i % colors.length];
-
-    for (let j = 0; j < 10; j++) {
-      let px = x + (Math.random() - 0.5) * 65;
-      let py = y + (Math.random() - 0.5) * 55;
-      drawCube(px, py, color, 18);
-    }
+  // Basket bottom
+  for (let x = 225; x < 375; x += 20) {
+    cube(x, 620, 20, "#a97547");
   }
 }
 
-draw();
+function drawLeaves() {
+  for (let i = 0; i < 10; i++) {
+    const x = 210 + i * 20;
+    const height = 100 + (i % 4) * 20;
+
+    for (let y = 350; y < 440; y += 20) {
+      cube(x, y, 20, "#3f7542");
+    }
+
+    cube(x - 20, 380 + (i % 3) * 20, 20, "#548b4c");
+  }
+}
+
+function drawBouquet() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.save();
+
+  // Soft background glow
+  const glow = ctx.createRadialGradient(
+    300, 350, 20,
+    300, 350, 280
+  );
+
+  glow.addColorStop(0, "rgba(130,70,90,0.15)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  drawBasket();
+  drawLeaves();
+
+  // Pink flowers
+  flower(240, 270, "#e8a5bd", 20);
+  flower(320, 250, "#f0b9cc", 20);
+  flower(390, 300, "#f3d9d0", 20);
+  flower(280, 330, "#d985a5", 20);
+  flower(360, 350, "#fff0e8", 20);
+
+  // Small yellow flowers
+  flower(200, 340, "#f4d34f", 16);
+  flower(420, 350, "#f4d34f", 16);
+
+  // Top flowers
+  flower(250, 190, "#f5e8df", 16);
+  flower(330, 180, "#e6a2b9", 16);
+  flower(390, 210, "#f1c1d0", 16);
+
+  ctx.restore();
+}
+
+let angle = 0;
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(0.96 + Math.sin(angle) * 0.025, 1);
+  ctx.translate(-W / 2, -H / 2);
+
+  drawBouquet();
+
+  ctx.restore();
+
+  angle += 0.015;
+  requestAnimationFrame(animate);
+}
+
+animate();
 </script>
 
 </body>
