@@ -178,7 +178,70 @@ function drawBouquet() {
   ctx.restore();
 }
 
+
 let angle = 0;
+let moveX = 0;
+let moveY = 0;
+
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+
+canvas.style.touchAction = "none";
+canvas.style.cursor = "grab";
+
+canvas.addEventListener("pointerdown", function(event) {
+  dragging = true;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  canvas.style.cursor = "grabbing";
+  canvas.setPointerCapture(event.pointerId);
+});
+
+canvas.addEventListener("pointermove", function(event) {
+  if (!dragging) return;
+
+  const dx = event.clientX - lastX;
+  const dy = event.clientY - lastY;
+
+  angle += dx * 0.01;
+  moveX += dx;
+  moveY += dy;
+
+  lastX = event.clientX;
+  lastY = event.clientY;
+});
+
+function stopDragging() {
+  dragging = false;
+  canvas.style.cursor = "grab";
+}
+
+canvas.addEventListener("pointerup", stopDragging);
+canvas.addEventListener("pointercancel", stopDragging);
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.save();
+
+  ctx.translate(
+    W / 2 + moveX,
+    H / 2 + moveY
+  );
+
+  ctx.rotate(angle);
+
+  ctx.translate(-W / 2, -H / 2);
+
+  drawBouquet();
+
+  ctx.restore();
+
+  requestAnimationFrame(animate);
+}
+
+animate();
 
 function animate() {
   ctx.clearRect(0, 0, W, H);
