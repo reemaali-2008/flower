@@ -1,10 +1,10 @@
 
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Flower Bouquet</title>
+<title>Flower Bouquet</title>
 
 <style>
 * {
@@ -13,35 +13,17 @@
   box-sizing: border-box;
 }
 
-body {
+html, body {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: #f8e9e9;
-  font-family: Georgia, serif;
+  background: #020202;
 }
 
 canvas {
   display: block;
-}
-
-#title {
-  position: fixed;
-  top: 35px;
   width: 100%;
-  text-align: center;
-  color: #754c5b;
-  font-size: 30px;
-  letter-spacing: 5px;
-  pointer-events: none;
-}
-
-#hint {
-  position: fixed;
-  bottom: 25px;
-  width: 100%;
-  text-align: center;
-  color: #9b7180;
-  font-size: 13px;
-  pointer-events: none;
+  height: 100%;
 }
 </style>
 
@@ -55,26 +37,23 @@ canvas {
 </head>
 
 <body>
-<div id="title">A BOUQUET FOR YOU</div>
-<div id="hint">Move your mouse to explore ✿</div>
-
 <script type="module">
 import * as THREE from "three";
 
-// Scene
+// ---------------- SCENE ----------------
+
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#f8e9e9");
+scene.background = new THREE.Color("#020202");
 
 const camera = new THREE.PerspectiveCamera(
-  38,
+  35,
   window.innerWidth / window.innerHeight,
   0.1,
   100
 );
 
-camera.position.set(0, 0.5, 12);
+camera.position.set(0, 0.8, 13);
 
-// Renderer
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
   alpha: false
@@ -85,283 +64,543 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
 
 document.body.appendChild(renderer.domElement);
 
-// Lights
-scene.add(new THREE.HemisphereLight("#fff4f5", "#80616b", 2));
+// ---------------- LIGHTING ----------------
 
-const light = new THREE.DirectionalLight("#fff8ee", 3);
-light.position.set(4, 7, 8);
-light.castShadow = true;
-scene.add(light);
+scene.add(
+  new THREE.HemisphereLight("#fff1f5", "#24101c", 2.1)
+);
 
-const fill = new THREE.PointLight("#ffc9df", 2, 20);
-fill.position.set(-4, 2, 5);
-scene.add(fill);
+const keyLight = new THREE.DirectionalLight("#fff4e9", 4);
+keyLight.position.set(5, 8, 7);
+keyLight.castShadow = true;
+scene.add(keyLight);
 
-// Bouquet group
+const pinkLight = new THREE.PointLight("#ff8fbd", 2.4, 18);
+pinkLight.position.set(-5, 2, 4);
+scene.add(pinkLight);
+
+const rimLight = new THREE.PointLight("#fff0f7", 3, 20);
+rimLight.position.set(3, 4, -4);
+scene.add(rimLight);
+
+// ---------------- BOUQUET ----------------
+
 const bouquet = new THREE.Group();
 scene.add(bouquet);
 
-// Materials
-function material(color, roughness = 0.65) {
+function mat(color, roughness = 0.55, metalness = 0) {
   return new THREE.MeshStandardMaterial({
     color,
     roughness,
+    metalness,
     side: THREE.DoubleSide
   });
 }
 
-// Curved flower petal
-function createPetalGeometry() {
-  const shape = new THREE.Shape();
+// ---------------- PETAL GEOMETRY ----------------
 
-  shape.moveTo(0, 0);
-  shape.bezierCurveTo(-0.18, 0.15, -0.42, 0.55, 0, 0.95);
-  shape.bezierCurveTo(0.42, 0.55, 0.18, 0.15, 0, 0);
+function makePetal(width, length, curl = 0.2) {
+  const vertices = [];
+  const colors = [];
+  const indices = [];
 
-  return new THREE.ExtrudeGeometry(shape, {
-    depth: 0.045,
-    bevelEnabled: true,
-    bevelSegments: 2,
-    steps: 1,
-    bevelSize: 0.025,
-    bevelThickness: 0.025,
-    curveSegments: 12
-  });
-}
+  const rows = 24;
+  const columns = 12;
 
-const petalGeometry = createPetalGeometry();
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows;
 
-// Flower center
-function createCenter(color) {
-  const center = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 24, 24),
-    material(color, 0.45)
+    const taper = Math.pow(Math.sin(Math.PI * t), 0.65);
+    const w = width * taper;
+
+    for (let j = 0; j <= columns; j++) {
+      const u = (j / columns) * 2 - 1;
+
+      const x = u * w;
+      const y = t * length;
+
+      const z =
+        Math.sin(t * Math.PI) * curl +
+        u * u * 0.16 * Math.sin(t * Math.PI);
+
+      vertices.push(x, y, z);
+
+      const shade = 0.88 + 0.12 * Math.sin(t * Math.PI);
+      colors.push(shade, shade, shade);
+    }
+  }
+
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < columns; j++) {
+      const a = i * (columns + 1) + j;
+      const b = a + columns + 1;
+
+      indices.push(a, b, a + 1);
+      indices.push(b, b + 1, a + 1);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(vertices, 3)
   );
-  center.scale.set(1, 0.8, 0.55);
-  center.position.z = 0.12;
-  return center;
+
+  geometry.setAttribute(
+    "color",
+    new THREE.Float32BufferAttribute(colors, 3)
+  );
+
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  return geometry;
 }
 
-// Make a layered flower
-function createFlower(colors, size = 1) {
+// ---------------- FLOWER CENTER ----------------
+
+function makeCenter(color, radius = 0.12) {
+  const group = new THREE.Group();
+
+  const center = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, 24, 20),
+    mat(color, 0.35)
+  );
+
+  center.scale.set(1, 0.7, 0.8);
+  group.add(center);
+
+  return group;
+}
+
+// ---------------- CASABLANCA LILY ----------------
+
+function makeLily(size = 1) {
   const flower = new THREE.Group();
 
-  // Outer petals
-  for (let i = 0; i < 13; i++) {
-    const petal = new THREE.Mesh(
-      petalGeometry,
-      material(colors[0])
-    );
+  const white = mat("#fff8f4", 0.32);
+  const blush = mat("#f8d7df", 0.4);
+  const petalGeo = makePetal(0.38, 1.55, 0.32);
 
-    petal.rotation.z = (i / 13) * Math.PI * 2;
+  // Six large star-shaped petals
+  for (let i = 0; i < 6; i++) {
+    const petal = new THREE.Mesh(petalGeo, white);
+
+    petal.rotation.z = (i / 6) * Math.PI * 2;
     petal.rotation.x = -0.12;
-    petal.scale.set(1, 1, 1);
-    petal.position.z = 0;
+    petal.position.z = 0.02;
 
     flower.add(petal);
   }
 
   // Inner petals
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 3; i++) {
     const petal = new THREE.Mesh(
-      petalGeometry,
-      material(colors[1] || colors[0])
+      makePetal(0.27, 1.15, 0.25),
+      blush
     );
 
-    petal.scale.set(0.72, 0.72, 0.8);
     petal.rotation.z =
-      (i / 10) * Math.PI * 2 + 0.25;
+      (i / 3) * Math.PI * 2 + 0.5;
 
     petal.position.z = 0.12;
     flower.add(petal);
   }
 
-  // Center
-  flower.add(createCenter(colors[2] || "#f4c86a"));
+  flower.add(makeCenter("#e8b85f", 0.11));
+
+  // Lily stamens
+  for (let i = 0; i < 6; i++) {
+    const stamen = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.018, 0.65, 8),
+      mat("#e6bd63")
+    );
+
+    stamen.position.set(
+      Math.cos(i * Math.PI / 3) * 0.13,
+      0.32,
+      0.18
+    );
+
+    stamen.rotation.z = Math.cos(i * Math.PI / 3) * 0.25;
+    flower.add(stamen);
+
+    const tip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 12, 12),
+      mat("#c98d43")
+    );
+
+    tip.position.set(
+      Math.cos(i * Math.PI / 3) * 0.2,
+      0.62,
+      0.18
+    );
+
+    flower.add(tip);
+  }
 
   flower.scale.setScalar(size);
   return flower;
 }
 
-// Green leaves
-function createLeaf(color = "#477c50") {
-  const shape = new THREE.Shape();
+// ---------------- ROSE ----------------
 
-  shape.moveTo(0, 0);
-  shape.quadraticCurveTo(-0.35, 0.3, -0.7, 0.85);
-  shape.quadraticCurveTo(-0.1, 0.8, 0, 0);
-  shape.quadraticCurveTo(0.6, 0.7, 0.7, 0.85);
-  shape.quadraticCurveTo(0.35, 0.25, 0, 0);
+function makeRose(size = 1, color = "#e94c83") {
+  const rose = new THREE.Group();
 
-  const geometry = new THREE.ShapeGeometry(shape);
+  const petalGeo = makePetal(0.34, 0.85, 0.22);
 
-  const leaf = new THREE.Mesh(
-    geometry,
-    material(color)
+  // Outer petals
+  for (let i = 0; i < 12; i++) {
+    const petal = new THREE.Mesh(
+      petalGeo,
+      mat(color, 0.38)
+    );
+
+    petal.rotation.z = (i / 12) * Math.PI * 2;
+    petal.scale.set(1.2, 1.1, 1);
+    petal.position.z = 0;
+
+    rose.add(petal);
+  }
+
+  // Inner curled petals
+  for (let i = 0; i < 9; i++) {
+    const petal = new THREE.Mesh(
+      makePetal(0.23, 0.62, 0.35),
+      mat(color, 0.34)
+    );
+
+    petal.rotation.z =
+      (i / 9) * Math.PI * 2 + 0.3;
+
+    petal.scale.set(0.8, 0.85, 1);
+    petal.position.z = 0.22;
+
+    rose.add(petal);
+  }
+
+  // Rose heart
+  const heart = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 20, 20),
+    mat("#b82d62", 0.4)
   );
+
+  heart.scale.set(0.8, 0.7, 0.6);
+  heart.position.z = 0.3;
+  rose.add(heart);
+
+  rose.scale.setScalar(size);
+  return rose;
+}
+
+// ---------------- PEONY ----------------
+
+function makePeony(size = 1) {
+  const flower = new THREE.Group();
+
+  const colors = [
+    "#f6a9c7",
+    "#f9c3d7",
+    "#e982ae",
+    "#ffd5e3"
+  ];
+
+  for (let layer = 0; layer < 3; layer++) {
+    const count = layer === 0 ? 15 : 12;
+
+    for (let i = 0; i < count; i++) {
+      const petal = new THREE.Mesh(
+        makePetal(
+          0.32 - layer * 0.04,
+          0.85 - layer * 0.12,
+          0.3
+        ),
+        mat(colors[(i + layer) % colors.length], 0.4)
+      );
+
+      petal.rotation.z =
+        (i / count) * Math.PI * 2 + layer * 0.2;
+
+      petal.scale.setScalar(1 - layer * 0.15);
+      petal.position.z = layer * 0.16;
+
+      flower.add(petal);
+    }
+  }
+
+  flower.add(makeCenter("#d98a49", 0.13));
+
+  flower.scale.setScalar(size);
+  return flower;
+}
+
+// ---------------- TULIP ----------------
+
+function makeTulip(size = 1, color = "#ffb5c9") {
+  const flower = new THREE.Group();
+
+  for (let i = 0; i < 6; i++) {
+    const petal = new THREE.Mesh(
+      makePetal(0.3, 1.0, 0.18),
+      mat(color, 0.38)
+    );
+
+    petal.rotation.z = (i / 6) * Math.PI * 2;
+    petal.position.z = 0.05;
+
+    flower.add(petal);
+  }
+
+  flower.scale.setScalar(size);
+  return flower;
+}
+
+// ---------------- STEMS & LEAVES ----------------
+
+function makeLeaf(color = "#315d3b") {
+  const leaf = new THREE.Group();
+
+  const geometry = makePetal(0.23, 1.25, 0.12);
+
+  const mesh = new THREE.Mesh(
+    geometry,
+    mat(color, 0.65)
+  );
+
+  leaf.add(mesh);
 
   return leaf;
 }
 
-// Stems
-function createStem(x, y, height) {
-  const stem = new THREE.Mesh(
+function stem(x, y, height, z = -0.3) {
+  const mesh = new THREE.Mesh(
     new THREE.CylinderGeometry(
-      0.035, 0.055, height, 10
+      0.035, 0.055, height, 12
     ),
-    material("#477b4d")
+    mat("#345d3b", 0.7)
   );
 
-  stem.position.set(x, y - height / 2, -0.35);
-  bouquet.add(stem);
+  mesh.position.set(x, y - height / 2, z);
+  bouquet.add(mesh);
 
-  // Leaves on stem
-  const leaf1 = createLeaf("#4c8955");
-  leaf1.position.set(x - 0.05, y - 0.6, 0);
-  leaf1.rotation.z = 0.7;
-  leaf1.scale.set(0.7, 0.7, 0.7);
+  const leaf1 = makeLeaf("#47784a");
+  leaf1.position.set(x - 0.08, y - 0.75, z + 0.1);
+  leaf1.rotation.z = 0.9;
+  leaf1.scale.setScalar(0.7);
   bouquet.add(leaf1);
 
-  const leaf2 = createLeaf("#609765");
-  leaf2.position.set(x + 0.05, y - 1.1, 0);
+  const leaf2 = makeLeaf("#315f3d");
+  leaf2.position.set(x + 0.1, y - 1.3, z + 0.15);
   leaf2.rotation.z = -0.8;
-  leaf2.scale.set(0.6, 0.6, 0.6);
+  leaf2.scale.setScalar(0.55);
   bouquet.add(leaf2);
 }
 
-// Flower colors
-const flowerColors = [
-  ["#f4a6b8", "#ffd1dc", "#f7d36b"],
-  ["#d94b76", "#f58eae", "#f5d17c"],
-  ["#e9b7d0", "#f8dce9", "#d8a34c"],
-  ["#a98bd1", "#d8c2f2", "#f5d17c"],
-  ["#f3c6a3", "#ffe0c8", "#e9b95b"],
-  ["#fff0f0", "#f8c9d8", "#f2ca69"],
-  ["#b94d78", "#e99ab8", "#f4d16e"],
-  ["#ed8b9f", "#ffd0d7", "#e5b04f"]
+// ---------------- FLOWER ARRANGEMENT ----------------
+
+const arrangement = [
+  [-2.0, 1.4, 1.15, "lily"],
+  [-1.0, 2.15, 1.05, "rose"],
+  [0.0, 2.45, 1.2, "lily"],
+  [1.05, 2.05, 1.1, "peony"],
+  [2.0, 1.35, 1.1, "lily"],
+
+  [-2.35, 0.65, 0.9, "rose"],
+  [-1.45, 1.0, 1.0, "peony"],
+  [-0.45, 1.35, 1.05, "rose"],
+  [0.65, 1.25, 1.05, "lily"],
+  [1.65, 0.8, 0.95, "rose"],
+
+  [-1.7, 0.0, 0.9, "tulip"],
+  [-0.75, 0.25, 0.95, "rose"],
+  [0.45, 0.25, 0.95, "peony"],
+  [1.5, 0.05, 0.9, "tulip"],
+
+  [-0.8, 2.8, 0.75, "rose"],
+  [0.8, 2.75, 0.75, "lily"]
 ];
 
-// Bouquet arrangement
-const flowers = [
-  [-1.55, 1.55, 1.05],
-  [-0.85, 2.15, 1.0],
-  [0.0, 2.35, 1.12],
-  [0.9, 2.05, 1.0],
-  [1.55, 1.5, 1.0],
-
-  [-1.85, 0.8, 0.95],
-  [-1.0, 1.15, 1.1],
-  [-0.1, 1.35, 1.0],
-  [0.85, 1.2, 1.1],
-  [1.8, 0.75, 0.95],
-
-  [-1.4, 0.1, 0.9],
-  [-0.5, 0.35, 1.0],
-  [0.55, 0.35, 1.0],
-  [1.4, 0.1, 0.9],
-
-  [-0.95, 2.75, 0.7],
-  [0.8, 2.7, 0.75]
+const roseColors = [
+  "#e64c83",
+  "#f18bb5",
+  "#d92f70",
+  "#ffb6ce",
+  "#f5d0df"
 ];
 
-flowers.forEach((pos, i) => {
-  const [x, y, size] = pos;
+arrangement.forEach((item, i) => {
+  const [x, y, size, type] = item;
 
-  createStem(x, y, 3.5);
+  stem(x, y, 3.7, -0.35 + (i % 3) * 0.1);
 
-  const flower = createFlower(
-    flowerColors[i % flowerColors.length],
-    size
-  );
+  let flower;
 
-  flower.position.set(x, y, i % 3 * 0.12);
+  if (type === "lily") {
+    flower = makeLily(size);
+  } else if (type === "peony") {
+    flower = makePeony(size);
+  } else if (type === "tulip") {
+    flower = makeTulip(size, roseColors[i % roseColors.length]);
+  } else {
+    flower = makeRose(size, roseColors[i % roseColors.length]);
+  }
+
+  flower.position.set(x, y, 0.1 + (i % 4) * 0.12);
+  flower.rotation.z = (i % 5 - 2) * 0.08;
+
   bouquet.add(flower);
 });
 
-// Bouquet wrapping paper
-const paper = new THREE.Mesh(
+// ---------------- WRAPPING PAPER ----------------
+
+const wrapping = new THREE.Mesh(
   new THREE.CylinderGeometry(
-    1.8, 0.48, 3.2, 32, 1, true
+    2.05, 0.55, 3.4, 48, 1, true
   ),
   new THREE.MeshStandardMaterial({
-    color: "#e8c7c7",
-    roughness: 0.9,
+    color: "#f0c1d3",
+    roughness: 0.3,
+    metalness: 0.05,
     side: THREE.DoubleSide
   })
 );
 
-paper.position.set(0, -1.25, -0.2);
-paper.rotation.x = -0.08;
-bouquet.add(paper);
+wrapping.position.set(0, -1.3, -0.25);
+wrapping.rotation.x = -0.08;
+bouquet.add(wrapping);
 
-// Paper front decoration
-const ribbon = new THREE.Mesh(
-  new THREE.TorusGeometry(0.62, 0.09, 12, 40),
-  material("#b87589", 0.4)
+// Inner darker paper fold
+const fold = new THREE.Mesh(
+  new THREE.CylinderGeometry(
+    1.95, 0.48, 3.35, 48, 1, true
+  ),
+  mat("#d995b5", 0.45)
 );
 
-ribbon.position.set(0, -1.1, 1.25);
-ribbon.rotation.x = Math.PI / 2;
-bouquet.add(ribbon);
+fold.position.set(0, -1.3, -0.35);
+fold.rotation.x = -0.08;
+bouquet.add(fold);
 
-// Ribbon bow
-const bow1 = new THREE.Mesh(
-  new THREE.SphereGeometry(0.35, 20, 20),
-  material("#c98ba0")
+// Front satin panel
+const panel = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.4, 2.9),
+  mat("#f7d1df", 0.3)
 );
-bow1.scale.set(1.4, 0.65, 0.4);
-bow1.position.set(-0.35, -1.05, 1.25);
-bouquet.add(bow1);
 
-const bow2 = bow1.clone();
-bow2.position.x = 0.35;
-bouquet.add(bow2);
+panel.position.set(0, -1.2, 1.25);
+panel.rotation.z = -0.05;
+bouquet.add(panel);
 
-// Decorative tiny flowers
-for (let i = 0; i < 35; i++) {
-  const dot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.025, 8, 8),
-    material("#fff6e9")
+// ---------------- BIG PINK BOW ----------------
+
+function makeBowLoop(direction) {
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(direction * 0.45, 0.35, 0.1),
+    new THREE.Vector3(direction * 1.0, 0.3, 0.05),
+    new THREE.Vector3(direction * 1.15, -0.05, 0),
+    new THREE.Vector3(direction * 0.65, -0.3, 0.1),
+    new THREE.Vector3(0, 0, 0)
+  ]);
+
+  const geometry = new THREE.TubeGeometry(
+    curve, 40, 0.12, 12, false
   );
 
-  dot.position.set(
-    (Math.random() - 0.5) * 3.5,
-    Math.random() * 3 - 0.2,
-    0.8
+  return new THREE.Mesh(
+    geometry,
+    mat("#ff8fbd", 0.25, 0.08)
   );
-
-  bouquet.add(dot);
 }
 
-// Initial position
-bouquet.position.y = -0.3;
+const bow = new THREE.Group();
 
-// Mouse movement
-let mouseX = 0;
-let mouseY = 0;
+const leftLoop = makeBowLoop(-1);
+leftLoop.position.set(-0.15, -1.05, 1.75);
+bow.add(leftLoop);
+
+const rightLoop = makeBowLoop(1);
+rightLoop.position.set(0.15, -1.05, 1.75);
+bow.add(rightLoop);
+
+// Bow knot
+const knot = new THREE.Mesh(
+  new THREE.SphereGeometry(0.22, 24, 24),
+  mat("#ff6fa9", 0.25)
+);
+
+knot.scale.set(1.25, 0.85, 0.7);
+knot.position.set(0, -1.05, 1.8);
+bow.add(knot);
+
+// Ribbon tails
+function ribbonTail(x, rotation) {
+  const tail = new THREE.Mesh(
+    makePetal(0.22, 1.2, 0.08),
+    mat("#f58bb7", 0.28)
+  );
+
+  tail.position.set(x, -1.55, 1.7);
+  tail.rotation.z = rotation;
+  bow.add(tail);
+}
+
+ribbonTail(-0.25, 0.2);
+ribbonTail(0.25, -0.2);
+
+bouquet.add(bow);
+
+// ---------------- LITTLE FLOWER DETAILS ----------------
+
+for (let i = 0; i < 45; i++) {
+  const filler = new THREE.Mesh(
+    new THREE.SphereGeometry(0.045, 10, 10),
+    mat(i % 2 ? "#fff8f4" : "#f8c7dc", 0.4)
+  );
+
+  filler.position.set(
+    (Math.random() - 0.5) * 3.7,
+    Math.random() * 2.6,
+    0.9 + Math.random() * 0.3
+  );
+
+  bouquet.add(filler);
+}
+
+// ---------------- POSITION ----------------
+
+bouquet.position.y = -0.25;
+bouquet.scale.setScalar(1.08);
+
+// ---------------- MOUSE MOVEMENT ----------------
+
 let targetX = 0;
 let targetY = 0;
 
 window.addEventListener("mousemove", (event) => {
-  mouseX = (event.clientX / window.innerWidth - 0.5);
-  mouseY = (event.clientY / window.innerHeight - 0.5);
+  targetY =
+    (event.clientX / window.innerWidth - 0.5) * 0.65;
 
-  targetY = mouseX * 0.45;
-  targetX = mouseY * 0.25;
+  targetX =
+    (event.clientY / window.innerHeight - 0.5) * 0.35;
 });
 
 // Drag to rotate
 let dragging = false;
-let lastX = 0;
-let lastY = 0;
+let previousX = 0;
+let previousY = 0;
 
 renderer.domElement.addEventListener("pointerdown", (event) => {
   dragging = true;
-  lastX = event.clientX;
-  lastY = event.clientY;
+  previousX = event.clientX;
+  previousY = event.clientY;
 });
 
 window.addEventListener("pointerup", () => {
@@ -371,14 +610,18 @@ window.addEventListener("pointerup", () => {
 window.addEventListener("pointermove", (event) => {
   if (!dragging) return;
 
-  bouquet.rotation.y += (event.clientX - lastX) * 0.008;
-  bouquet.rotation.x += (event.clientY - lastY) * 0.008;
+  bouquet.rotation.y +=
+    (event.clientX - previousX) * 0.008;
 
-  lastX = event.clientX;
-  lastY = event.clientY;
+  bouquet.rotation.x +=
+    (event.clientY - previousY) * 0.006;
+
+  previousX = event.clientX;
+  previousY = event.clientY;
 });
 
-// Animation
+// ---------------- ANIMATION ----------------
+
 const clock = new THREE.Clock();
 
 function animate() {
@@ -392,19 +635,26 @@ function animate() {
   bouquet.rotation.x +=
     (targetX - bouquet.rotation.x) * 0.025;
 
-  bouquet.position.y = -0.3 + Math.sin(time * 0.8) * 0.04;
+  bouquet.position.y =
+    -0.25 + Math.sin(time * 0.7) * 0.035;
 
   renderer.render(scene, camera);
 }
 
 animate();
 
-// Responsive
+// ---------------- RESPONSIVE ----------------
+
 window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
   camera.updateProjectionMatrix();
 
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
 });
 </script>
 </body>
