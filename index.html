@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flower Bouquet 🌷</title>
+
+<style>
+body {
+  margin: 0;
+  background: #080808;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+h2 {
+  color: #f4c8d8;
+  font-weight: normal;
+}
+
+canvas {
+  width: 95vw;
+  max-width: 600px;
+  height: 70vh;
+}
+</style>
+</head>
+
+<body>
+
+<h2>A little bouquet for you 🌸</h2>
+<canvas id="flower"></canvas>
+
+<script>
+const canvas = document.getElementById("flower");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 600;
+canvas.height = 700;
+
+let flowers = [];
+
+function makeFlower(x, y, color, size) {
+  for (let i = 0; i < 8; i++) {
+    let angle = i * Math.PI / 4;
+    flowers.push({
+      x: x + Math.cos(angle) * size,
+      y: y + Math.sin(angle) * size,
+      color: color
+    });
+  }
+
+  flowers.push({x, y, color: "#fff0f5"});
+}
+
+function drawCube(x, y, color, size) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, size, size);
+
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fillRect(x, y, size, size / 4);
+
+  ctx.strokeStyle = "rgba(0,0,0,0.15)";
+  ctx.strokeRect(x, y, size, size);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Basket
+  for (let y = 420; y < 590; y += 18) {
+    let width = 100 + (y - 420) * 0.45;
+    for (let x = 300 - width / 2; x < 300 + width / 2; x += 18) {
+      drawCube(x, y, "#b98554", 18);
+    }
+  }
+
+  // Stems and leaves
+  for (let i = 0; i < 12; i++) {
+    let x = 180 + i * 22;
+    ctx.fillStyle = "#477b43";
+    ctx.fillRect(x, 300 + (i % 3) * 15, 12, 140);
+  }
+
+  // Flowers
+  const colors = ["#f2b9ce", "#fff3e9", "#e9a7bd", "#f7d34b"];
+
+  for (let i = 0; i < 24; i++) {
+    let x = 150 + Math.random() * 300;
+    let y = 180 + Math.random() * 180;
+    let color = colors[i % colors.length];
+
+    for (let j = 0; j < 10; j++) {
+      let px = x + (Math.random() - 0.5) * 65;
+      let py = y + (Math.random() - 0.5) * 55;
+      drawCube(px, py, color, 18);
+    }
+  }
+}
+
+draw();
+</script>
+
+</body>
+</html>
